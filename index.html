@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORANGEX | بازی دوز</title>
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100vh; display: grid; place-items: center;
+  background: radial-gradient(circle at top, #3b1b08, #111 55%);
+  color: #fff; font-family: Tahoma, Arial, sans-serif; padding: 20px;
+}
+.card {
+  width: min(100%, 430px); background: #171717; border: 1px solid #ff7a00;
+  border-radius: 22px; padding: 24px; text-align: center;
+  box-shadow: 0 0 30px #ff790033;
+}
+h1 { color: #ff8618; margin: 0 0 6px; letter-spacing: 1px; }
+.sub { color: #bbb; margin: 0 0 20px; }
+.status { min-height: 30px; color: #ffad55; font-weight: bold; margin: 12px 0; }
+.board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+.cell {
+  aspect-ratio: 1; border: 1px solid #63320d; border-radius: 14px;
+  background: #242424; color: #ff8618; font-size: clamp(42px, 13vw, 64px);
+  font-weight: bold; cursor: pointer;
+}
+.cell:disabled { cursor: default; opacity: 1; }
+.cell.o { color: #fff; }
+button.reset {
+  margin-top: 20px; width: 100%; padding: 13px; border: 0;
+  border-radius: 12px; background: #ff8618; color: #171717;
+  font-size: 16px; font-weight: bold; cursor: pointer;
+}
+.foot { color: #777; font-size: 12px; margin-top: 16px; }
+</style>
+</head>
+<body>
+<main class="card">
+  <h1>ORANGEX</h1>
+  <p class="sub">🎮 بازی دوز دو نفره</p>
+  <div class="status" id="status">نوبت بازیکن ❌</div>
+  <section class="board" id="board" aria-label="صفحه بازی">
+    <button class="cell" aria-label="خانه 1"></button>
+    <button class="cell" aria-label="خانه 2"></button>
+    <button class="cell" aria-label="خانه 3"></button>
+    <button class="cell" aria-label="خانه 4"></button>
+    <button class="cell" aria-label="خانه 5"></button>
+    <button class="cell" aria-label="خانه 6"></button>
+    <button class="cell" aria-label="خانه 7"></button>
+    <button class="cell" aria-label="خانه 8"></button>
+    <button class="cell" aria-label="خانه 9"></button>
+  </section>
+  <button class="reset" id="reset">🔄 شروع دوباره</button>
+  <div class="foot">ساخته‌شده برای ORANGEX BOT</div>
+</main>
+<script>
+const cells = [...document.querySelectorAll(".cell")];
+const statusText = document.getElementById("status");
+let board = Array(9).fill("");
+let finished = false;
+let waitingForRobot = false;
+
+function checkWinner() {
+  const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  for (const [a,b,c] of wins) {
+    if (board[a] && board[a] === board[b] && board[a] === board[c]) return board[a];
+  }
+  return null;
+}
+
+function drawBoard() {
+  cells.forEach((cell, i) => {
+    cell.textContent = board[i] === "X" ? "❌" : board[i] === "O" ? "🤖" : "";
+    cell.disabled = finished || waitingForRobot || board[i] !== "";
+    cell.classList.toggle("o", board[i] === "O");
+  });
+}
+
+function checkEnd() {
+  const winner = checkWinner();
+  if (winner) {
+    statusText.textContent = winner === "X" ? "🎉 تو برنده شدی!" : "🤖 ربات برنده شد!";
+    finished = true;
+    return true;
+  }
+  if (board.every(Boolean)) {
+    statusText.textContent = "🤝 بازی مساوی شد!";
+    finished = true;
+    return true;
+  }
+  return false;
+}
+
+function robotMove() {
+  const empty = board.map((v, i) => v === "" ? i : -1).filter(i => i !== -1);
+  if (!empty.length || finished) return;
+  waitingForRobot = true;
+  statusText.textContent = "🤖 ربات داره فکر می‌کنه...";
+  drawBoard();
+
+  setTimeout(() => {
+    const choice = empty[Math.floor(Math.random() * empty.length)];
+    board[choice] = "O";
+    waitingForRobot = false;
+
+    if (!checkEnd()) {
+      statusText.textContent = "نوبت توئه ❌";
+    }
+    drawBoard();
+  }, 650);
+}
+
+function playerMove(i) {
+  if (finished || waitingForRobot || board[i] !== "") return;
+  board[i] = "X";
+
+  if (!checkEnd()) {
+    robotMove();
+  }
+  drawBoard();
+}
+
+cells.forEach((cell, i) => cell.addEventListener("click", () => playerMove(i)));
+
+document.getElementById("reset").addEventListener("click", () => {
+  board = Array(9).fill("");
+  finished = false;
+  waitingForRobot = false;
+  statusText.textContent = "نوبت توئه ❌";
+  drawBoard();
+});
+
+statusText.textContent = "نوبت توئه ❌";
+drawBoard();
+</script>
+</body>
+</html>
